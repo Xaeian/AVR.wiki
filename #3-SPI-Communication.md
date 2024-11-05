@@ -1,4 +1,4 @@
-# Komunikacja SPI
+## Komunikacja SPI _(szeregowa)_
 
 Poniższy fragment kodu pozwala na włączenie magistrali SPI i inicjalizację komunikacji. Komunikacja będzie odbywać się w przerwaniu, więc nie będzie wymagać ciągłego nadzoru programu głównego.
 
