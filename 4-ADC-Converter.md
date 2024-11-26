@@ -7,25 +7,25 @@
 
 typedef enum {
   ADC_Ref_AREF = 0,
-  ADC_Ref_AVCC = 1, // with external capacitor!
-  ADC_Ref_1V1 = 3   // with external capacitor!
+  ADC_Ref_AVCC = 1, // with external capacitor
+  ADC_Ref_1V1 = 3   // with external capacitor
 } ADC_Ref_t;
 
 void ADC_Init(ADC_Ref_t ref, bool free_run)
 {
-  if(F_CPU / 128 < 200000) ADCSRA |= (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0); // Preskaler 128
-  else if(F_CPU / 64 < 200000) ADCSRA |= (1 << ADPS2) | (1 << ADPS1); // Preskaler 64
-  else if (F_CPU / 32 < 200000) ADCSRA |= (1 << ADPS2) | (1 << ADPS0); // Preskaler 32
-  else if (F_CPU / 16 < 200000) ADCSRA |= (1 << ADPS2); // Preskaler 16
-  else if (F_CPU / 8 < 200000) ADCSRA |= (1 << ADPS1) | (1 << ADPS0); // Preskaler 8
-  else if (F_CPU / 4 < 200000) ADCSRA |= (1 << ADPS1); // Preskaler 4
-  else ADCSRA |= (1 << ADPS0); // Preskaler 2
+  // Ustawienie możliwie wysokiej częstotliwości pracy dla przetwornika ADC
+  if (F_CPU / 2 < 200000) ADCSRA = (1 << ADPS0); // Preskaler 2
+  else if (F_CPU / 4 < 200000) ADCSRA = (1 << ADPS1); // Preskaler 4
+  else if (F_CPU / 8 < 200000) ADCSRA = (1 << ADPS1) | (1 << ADPS0); // Preskaler 8
+  else if (F_CPU / 16 < 200000) ADCSRA = (1 << ADPS2); // Preskaler 16
+  else if (F_CPU / 32 < 200000) ADCSRA = (1 << ADPS2) | (1 << ADPS0); // Preskaler 32
+  else if (F_CPU / 64 < 200000) ADCSRA = (1 << ADPS2) | (1 << ADPS1); // Preskaler 64
+  else ADCSRA = (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0); // Preskaler 128
   // Ustawienie napięcia odniesienia (referencyjnego)
   // Wyczyszczenie rejestrów MUX
   ADMUX = (ref << 6);
-  if(free_run) {
-    ADCSRA = (free_run << ADATE) | (free_run << ADSC) | (1 << ADEN); // Tryb Free Running
-  }
+  // Włącznie przetwornika ADC oraz opcji dla pomiaru ciągłego
+  ADCSRA |= (free_run << ADATE) | (free_run << ADSC) | (free_run << ADIE) | (1 << ADEN);
 }
 
 typedef enum {
@@ -39,26 +39,27 @@ typedef enum {
   ADC_CH7_PC7 = 7,
 } ADC_CHx_t;
 
-void ADC_Mux(ADC_CHx_t channel)
+static void ADC_Mux(ADC_CHx_t channel)
 {
   ADMUX = (ADMUX & 0xE0) | channel;
 }
 
 uint16_t ADC_Run(ADC_CHx_t channel)
 {
-  ADC_Mux(channel);
-  ADCSRA |= (1 << ADSC);
-  while(ADCSRA & (1 << ADSC));
+  ADC_Mux(channel); // Ustawienie kanału
+  ADCSRA |= (1 << ADSC); // Rozpoczęcie konwersji
+  while(ADCSRA & (1 << ADSC)); // Oczekiwanie na zakończenie konwersji
   return ADC;
 }
 
-uint32_t ADC_RunOversample(uint8_t channel, uint16_t count)
+uint32_t ADC_RunOversample(ADC_CHx_t channel, uint16_t count)
 {
   // TODO: ...
 }
 
 int main(void)
 {
+  ADC_Init(ADC_Ref_AVCC, false);
   // TODO...
 }
 ```
