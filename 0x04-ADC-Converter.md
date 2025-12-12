@@ -49,7 +49,7 @@ int main(void)
 - 1️⃣ Wyświetl zmierzoną wartość `raw_value` za pomocą dowolnego interfejsu: UART, wyświetlacz 7-segmentowy lub linia diod LED. Przetestuj różne źródła sygnału: potencjometr, fototranzystor, mikrofon.
 - 2️⃣ Przelicz wartość `raw_value` na napięcie w woltach i wyświetl wynik.
 - 3️⃣ Stwórz funkcję `void ADC_Init(void)` do inicjalizacji przetwornika oraz `uint16_t ADC_SingleMeasure(uint8_t channel)` do pomiaru na wybranym kanale.
-- 4️⃣ Wykorzystując `ADC_SingleMeasure`, stwórz funkcję `uint16_t ADC_Measure(uint8_t channel, uint8_t oversampling)`, która wykona `oversampling` pomiarów i zwróci wynik.  **Oversampling** polega na wielokrotnym pomiarze tej samej wartości. Szum ADC jest losowy, przy wielu próbkach błędy dodatnie i ujemne znoszą się, dając stabilniejszy odczyt. **4×** więcej próbek to **+1** bit efektywnej rozdzielczości _(np. 16 próbek → 12-bit z 10-bit ADC)_._
+- 4️⃣ Wykorzystując `ADC_SingleMeasure`, stwórz funkcję `uint16_t ADC_Measure(uint8_t channel, uint8_t oversampling)`, która wykona `oversampling` pomiarów i zwróci wynik. **Oversampling** polega na wielokrotnym pomiarze tej samej wartości. Szum ADC jest losowy, przy wielu próbkach błędy dodatnie i ujemne znoszą się, dając stabilniejszy odczyt. **4×** więcej próbek to **+1** bit efektywnej rozdzielczości _(np. 16 próbek → 12-bit z 10-bit ADC)_._
 - 5️⃣ Wykonaj pomiar z dużym oversamplingiem i ponownie przelicz wartość na napięcie w woltach.
 - 6️⃣ Zastąp parametr `uint8_t channel` odpowiednim typem `enum`, definiującym dostępne kanały ADC _(np. `ADC_CH0`, `ADC_CH1`, ...)_.
 - 7️⃣ Przenieś implementację przetwornika analogowo-cyfrowy do osobnych plików `adc.c` i `adc.h`, tworząc bibliotekę.
