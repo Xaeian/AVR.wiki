@@ -1,4 +1,4 @@
-## Rejestry I/O oraz operacje bitowe
+**Rejestry I/O oraz operacje bitowe**
 
 
 

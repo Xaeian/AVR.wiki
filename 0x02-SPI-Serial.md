@@ -1,4 +1,4 @@
-## SPI Serial mode
+**SPI Serial**
 
 Poniższy fragment kodu pozwala na włączenie magistrali SPI i inicjalizację komunikacji. Komunikacja będzie odbywać się w przerwaniu, więc nie będzie wymagać cyklicznej obsługi z poziomu programu głównego _(funkcji `main`)_.
 
@@ -65,9 +65,9 @@ int main(void)
 
 ### Zadania
 
-- 1️⃣ Spraw, aby diody w linii migały na przemian w układzie ☀️⚫️☀️⚫️☀️⚫️☀️⚫️, a następnie ⚫️☀️⚫️☀️⚫️☀️⚫️☀️, cyklicznie.
+- 1️⃣ Spraw, aby diody w migały na przemian w układzie ☀️⚫️☀️⚫️☀️⚫️☀️⚫️, a następnie ⚫️☀️⚫️☀️⚫️☀️⚫️☀️.
 - 2️⃣ Ustaw na wyświetlaczu wartości `1`, `2`, `3`, `4`.
-- 3️⃣ Dodaj funkcję `void SEG7_Sign(char sign, uint8_t pos, bool dot)`, która pozwoli wyświetlić określoną wartość `sign` na wyświetlaczu w pozycji `pos`. Wyświetl `1`, `2`, `3`, `4` za pomocą własnej funkcji.
+- 3️⃣ Dodaj funkcję `void SEG7_Sign(char sign, uint8_t pos, bool dot)`, która pozwoli wyświetlić określoną wartość `sign` na wyświetlaczu w pozycji `pos`. Gdy `dot == true` zapal kropkę. Wyświetl `1`, `2`, `3`, `4` za pomocą własnej funkcji.
 - 4️⃣ Zaprogramuj licznik sylwestrowy, który odlicza ostatnie **10s** do nowego roku, wyświetlając kolejno: `9999`, `8888`, ..., `1111`, `0000`.
 - 5️⃣ Zmodyfikuj funkcję, aby dawało możliwość wyświetlania liczb **hex**adecymalmych oraz akceptowała wartość `sign` jako kod **ASCII**. Wyświetl `F`, `A`, `4`, `b`.
 - 6️⃣ Dodaj funkcję `SEG7_Dec(int16_t value)`, która potraktuje wszystkie wyświetlacze jako całość, umożliwiając wyświetlenie 4-cyfrowej liczby `value`.
