@@ -1,4 +1,4 @@
-## ADC - Przetwornik analogowo-cyfrowy
+## ADC Converter
 
 Przetwornik analogowo-cyfrowy (ADC) zamienia napięcie podane na wybraną nóżkę mikrokontrolera w wartość liczbową zapisaną w rejestrze. Mikrokontroler ATmega posiada **10-bit**owy ADC, co daje zakres wartości od `0` do `1023`. Zakres pomiarowy odpowiada napięciu referencyjnemu.
 
