@@ -14,17 +14,18 @@ Aby rozpocząć komunikację, wystarczy wywołać funkcję `SPI_Init` w funkcji 
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <util/delay.h>
+#include <stdint.h>
 #include <stdbool.h>
 
 // Custom "registers"
 volatile uint8_t LEDS; // LED diodes state register
 volatile uint8_t BTNS; // Buttons state register
-volatile uint8_t SEG7[5]; // 7-segment display state registers
+volatile uint8_t SEG7[4]; // 7-segment display state registers
 
-#define	SPI_CS (1 << 2)
-#define SPI_MOSI (1 << 3)
-#define SPI_MISO (1 << 4)
-#define	SPI_SCK (1 << 5)
+#define	SPI_CS (1 << PB2)
+#define SPI_MOSI (1 << PB3)
+#define SPI_MISO (1 << PB4)
+#define	SPI_SCK (1 << PB5)
 
 void SPI_Init()
 {
@@ -47,12 +48,12 @@ ISR(SPI_STC_vect)
   switch(spi_state)
   {
     case 0: BTNS = SPDR;
-    case 1: case 2: case 3: case 4: SPDR = SEG7[spi_state]; break;
-    case 5: PORTB |= SPI_CS; SPDR = LEDS; break;
-    case 6: PORTB &= ~SPI_CS; SPDR = LEDS; break;
+    case 1: case 2: case 3: SPDR = SEG7[spi_state]; break;
+    case 4: PORTB |= SPI_CS; SPDR = LEDS; break;
+    case 5: PORTB &= ~SPI_CS; SPDR = LEDS; break;
   }
   spi_state++;
-  if(spi_state > 6) { spi_state = 0; }
+  if(spi_state > 5) { spi_state = 0; }
 }
 
 int main(void)
@@ -64,7 +65,7 @@ int main(void)
 
 ### Zadania
 
-- 1️⃣ Spraw, aby diody w linii migały na przemian w układzie `o-o-o-o-`, a następnie `-o-o-o-o`, cyklicznie.
+- 1️⃣ Spraw, aby diody w linii migały na przemian w układzie ☀️⚫️☀️⚫️☀️⚫️☀️⚫️, a następnie ⚫️☀️⚫️☀️⚫️☀️⚫️☀️, cyklicznie.
 - 2️⃣ Ustaw na wyświetlaczu wartości `1`, `2`, `3`, `4`.
 - 3️⃣ Dodaj funkcję `void SEG7_Sign(char sign, uint8_t pos, bool dot)`, która pozwoli wyświetlić określoną wartość `sign` na wyświetlaczu w pozycji `pos`. Wyświetl `1`, `2`, `3`, `4` za pomocą własnej funkcji.
 - 4️⃣ Zaprogramuj licznik sylwestrowy, który odlicza ostatnie **10s** do nowego roku, wyświetlając kolejno: `9999`, `8888`, ..., `1111`, `0000`.
