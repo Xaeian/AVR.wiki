@@ -63,7 +63,7 @@ int main(void)
 }
 ```
 
-### Zadania
+**Zadania**
 
 - 1️⃣ Spraw, aby diody w migały na przemian w układzie ☀️⚫️☀️⚫️☀️⚫️☀️⚫️, a następnie ⚫️☀️⚫️☀️⚫️☀️⚫️☀️.
 - 2️⃣ Ustaw na wyświetlaczu wartości `1`, `2`, `3`, `4`.

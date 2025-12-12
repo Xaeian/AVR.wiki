@@ -48,6 +48,8 @@ int main(void)
 }
 ```
 
+**Zadania**
+
 - 1️⃣ Przetestuj kod na różnych układach wykonawczych: dioda LED, buzzer, silnik DC, serwomechanizm.
 - 2️⃣ Połącz **ADC** z PWM. Przekieruj wynik pomiaru na rejestr `OCR1x` z odpowiednim skalowaniem. Manipulacja potencjometrem powinna bezpośrednio wpływać na zachowanie układu wykonawczego.
 - 3️⃣ Podłącz PWM do diody LED i zrealizuj efekt płynnie pulsującego światła _(breathing effect)_.
