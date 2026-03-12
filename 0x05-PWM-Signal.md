@@ -54,9 +54,10 @@ int main(void)
 - 2️⃣ Połącz **ADC** z PWM. Przekieruj wynik pomiaru na rejestr `OCR1x` z odpowiednim skalowaniem. Manipulacja potencjometrem powinna bezpośrednio wpływać na zachowanie układu wykonawczego.
 - 3️⃣ Podłącz PWM do diody LED i zrealizuj efekt płynnie pulsującego światła _(breathing effect)_.
 - 4️⃣ Stwórz funkcję `PWM_Init` do inicjalizacji oraz `PWM_SetDuty`, która ustawi wypełnienie w procentach **%** `float` na wybranym kanale _(**A** lub **B**)_.
-- 5️⃣ Stwórz funkcję `PWM_SetFreq`, która ustawi częstotliwość **Hz** `float` sygnału przez modyfikację rejestru `ICR1`. Podczas zmiany **autoreload**:
+- 5️⃣ Użyj skalibrowanego odczytu z potencjometru/joysticka _(wychylenie w procentach: **0%** środek, **-100%** lewo, **+100%** prawo)_ do sterowania dwoma kanałami PWM. W zakresie **±5%** obowiązuje martwa strefa _(oba kanały PWM wyłączone)_. Poza martwą strefą przepisz wartość wychylenia na właściwy kanał zależnie od znaku: ujemne `-` → kanał **A**, dodatnie `+` → kanał **B**. Dodaj opcje konfiguracji `#define INVERT_CHANNELS` do odwracania mapowania kanałów oraz `#define DEADZONE_PERCENT` do zmiany szerokości strefy martwej.
+- 6️⃣ Stwórz funkcję `PWM_SetFreq`, która ustawi częstotliwość **Hz** `float` sygnału przez modyfikację rejestru `ICR1`. Podczas zmiany **autoreload**:
   - Licznik `TCNT1` może znaleźć się poza nową wartością **autoreload** - wyzeruj go: `TCNT1 = 0;`
   - Rejestry porównania nie mogą być większe niż **autoreload**: `if(OCR1x > ICR1) OCR1x = ICR1;`
-- 6️⃣ Zmodyfikuj `PWM_SetFreq`, aby po zmianie częstotliwości zachować dotychczasową wartość wypełnienia _(nie wartość `OCR1x`, lecz procent **%**)_.
-- 7️⃣ Przenieś implementację PWM do osobnych plików `pwm.c` i `pwm.h`, tworząc bibliotekę.
-- 8️⃣ Stwórz program, który zagra gamę poprzez zmianę częstotliwości za pomocą `PWM_SetFreq`.
+- 7️⃣ Zmodyfikuj `PWM_SetFreq`, aby po zmianie częstotliwości zachować dotychczasową wartość wypełnienia _(nie wartość `OCR1x`, lecz procent **%**)_.
+- 8️⃣ Przenieś implementację PWM do osobnych plików `pwm.c` i `pwm.h`, tworząc bibliotekę.
+- 9️⃣ Stwórz program, który zagra gamę poprzez zmianę częstotliwości za pomocą `PWM_SetFreq`.
