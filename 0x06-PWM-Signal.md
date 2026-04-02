@@ -1,63 +1,137 @@
-**PWM Signal**
+## UART — Komunikacja szeregowa
 
-PWM _(Pulse Width Modulation)_ to technika generowania sygnału prostokątnego o stałej częstotliwości, ale zmiennym czasie trwania stanu wysokiego. Stosunek czasu stanu wysokiego do całego okresu nazywamy wypełnieniem **duty cycle**. PWM pozwala sterować średnią wartością napięcia w czasie. Dla odbiorników z inercją _(silnik, żarówka)_ lub gdy częstotliwość przekracza percepcję oka _(dioda LED)_, efekt jest podobny do płynnej regulacji napięcia.
+UART _(Universal Asynchronous Receiver-Transmitter)_ to interfejs komunikacji szeregowej, w którym dane przesyłane są bit po bicie po jednym przewodzie w każdym kierunku: **TX** _(nadawanie)_ i **RX** _(odbiór)_. Urządzenia nie dzielą wspólnego zegara — synchronizacja odbywa się na podstawie umówionej prędkości transmisji **baudrate** _(liczba bitów na sekundę)_.
 
 ```
-5V ──┌─────┐           ┌─────┐           ┌─────┐
-     │     │           │     │           │     │
-     │     │           │     │           │     │
-0V ──┘     └───────────┘     └───────────┘     └──────
-     ▲     ▲           ▲
-     │     │           │
-T_ON │◄───►│◄─ T_OFF ─►│
-     │   OCR1x         │
-     │◄──── OKRES ────►│ T_PWM
-                      ARR
+     Urządzenie A                    Urządzenie B
+    ┌────────────┐                  ┌────────────┐
+    │         TX ├──────────────────┤ RX         │
+    │            │                  │            │
+    │         RX ├──────────────────┤ TX         │
+    │            │                  │            │
+    │        GND ├──────────────────┤ GND        │
+    └────────────┘                  └────────────┘
 ```
 
-Poniższy kod inicjalizuje **Timer 1** w trybie PWM Phase Correct z `ICR1` jako rejestr **autoreload** _(ARR)_. Sygnał generowany jest na kanale **A** _(pin **PB1**)_ i skokowo zmienia wypełnienie między 10% a 50%.
+Pojedyncza ramka UART wygląda następująco:
+
+```
+       IDLE    START   D0   D1   D2   D3   D4   D5   D6   D7   STOP   IDLE
+         ──────┐    ┌────┬────┬────┬────┬────┬────┬────┬────┐    ┌──────────
+  1            │    │    │    │    │    │    │    │    │    │    │
+               │    │    │    │    │    │    │    │    │    │    │
+  0            └────┘    │    │    │    │    │    │    │    └────┘
+                    ▲    │◄──────── 8 bitów danych ────────►│    ▲
+                    │                                            │
+                 bit startu                                   bit stopu
+               (zawsze 0)                                   (zawsze 1)
+```
+
+Stan spoczynkowy linii to **1** _(IDLE)_. Transmisja zaczyna się **bitem startu** _(przejście na 0)_, po którym nadawane jest 8 bitów danych _(LSB first)_, zakończone **bitem stopu** _(powrót do 1)_. Najpopularniejsza konfiguracja to **8N1**: 8 bitów danych, brak parzystości, 1 bit stopu.
+
+Czas trwania jednego bitu wynika z baudrate: przy **9600 baud** jeden bit trwa **~104 µs**, cała ramka _(10 bitów)_ trwa **~1.04 ms**.
+
+### Rejestry USART w ATmega328P
+
+ATmega328P posiada jeden moduł **USART0**. Kluczowe rejestry:
+
+| Rejestr | Funkcja |
+|---|---|
+| `UDR0` | Bufor danych — zapis = wysyłka, odczyt = odbiór |
+| `UCSR0A` | Flagi: `RXC0` _(bajt odebrany)_, `UDRE0` _(bufor TX pusty)_, `TXC0` _(TX zakończone)_ |
+| `UCSR0B` | Sterowanie: `RXEN0` _(włącz RX)_, `TXEN0` _(włącz TX)_, flagi przerwań |
+| `UCSR0C` | Format ramki: bity danych, parzystość, bity stopu |
+| `UBRR0H:L` | Baudrate — 12-bitowy dzielnik zegara |
+
+Wzór na wartość rejestru `UBRR0`:
+
+```
+UBRR = F_CPU / (16 × BAUD) - 1
+```
+
+Dla `F_CPU = 16 MHz` i `BAUD = 9600`: `UBRR = 16000000 / (16 × 9600) - 1 = 103`
+
+### Ćwiczenie 1 — Polling
+
+Najprostszy sposób obsługi UART to **polling** — aktywne czekanie na flagi statusu. Wysyłamy bajt gdy `UDRE0 = 1` _(bufor TX gotowy)_, odbieramy gdy `RXC0 = 1` _(bajt odebrany)_.
+
+#### `uart.h`
+
+```c
+#ifndef UART_H_
+#define UART_H_
+
+#include <stdint.h>
+
+#define BAUD 9600
+
+void uart_init(void);
+void uart_send(uint8_t byte);
+void uart_print(const char *str);
+uint8_t uart_recv(void);
+
+#endif
+```
+
+#### `uart.c`
+
+```c
+#include "uart.h"
+#include <avr/io.h>
+
+#define UBRR_VAL ((F_CPU / (16UL * BAUD)) - 1)
+
+void uart_init(void)
+{
+  UBRR0H = (uint8_t)(UBRR_VAL >> 8);
+  UBRR0L = (uint8_t)(UBRR_VAL);
+  UCSR0B = (1 << RXEN0) | (1 << TXEN0);
+  UCSR0C = (1 << UCSZ01) | (1 << UCSZ00); // 8N1
+}
+
+void uart_send(uint8_t byte)
+{
+  while(!(UCSR0A & (1 << UDRE0))); // czekaj aż bufor TX pusty
+  UDR0 = byte;
+}
+
+void uart_print(const char *str)
+{
+  while(*str) uart_send(*str++);
+}
+
+uint8_t uart_recv(void)
+{
+  while(!(UCSR0A & (1 << RXC0))); // czekaj aż bajt odebrany
+  return UDR0;
+}
+```
+
+#### `main.c`
 
 ```c
 #include <avr/io.h>
-#include <util/delay.h>
+#include "uart.h"
 
-// Timer 1 PWM: Phase Correct, ICR1 jako ARR
-// F_PWM = F_CPU / (2 × PS × ARR) = 16MHz / (2 × 64 × 2500) = 50Hz
-// T_PWM = 1 / F_PWM
 int main(void)
 {
-  // Wyjścia PWM
-  DDRB |= (1 << PB1) | (1 << PB2);  // OC1A = PB1, OC1B = PB2
-  // ARR = 2500 → 50Hz (100Hz dla fast PWM)
-  ICR1 = 2500;
-  // Tryb 8: Phase Correct PWM, ARR = ICR1
-  // WGM13:10 = 1000
-  TCCR1A = (1 << COM1A1) | (1 << COM1B1); // OC1A, OC1B non-inverting
-  TCCR1B = (1 << WGM13);  // Phase Correct, ICR1 jako ARR
-  // Preskaler 64 → start timera
-  TCCR1B |= (1 << CS11) | (1 << CS10);
-  // Wypełnienie: OCR1A / ICR1 × 100%
-  // OCR1A = 1250 → 50%
-  // OCR1A = 250 → 10%
+  uart_init();
+  uart_print("Hello UART\r\n");
+
   while(1) {
-    OCR1A = 250; // 10%
-    _delay_ms(1000);
-    OCR1A = 1250;// 50%
-    _delay_ms(1000);
+    uint8_t byte = uart_recv();
+    uart_send(byte);
   }
 }
 ```
 
-**Zadania**
+> **Uwaga:** `uart_recv()` blokuje program do momentu odebrania bajtu. Jeśli nikt nic nie wyśle — program stoi. To główna wada pollingu, którą rozwiążemy w następnym ćwiczeniu przerwaniami.
 
-- 1️⃣ Przetestuj kod na różnych układach wykonawczych: dioda LED, buzzer, silnik DC, serwomechanizm.
-- 2️⃣ Połącz **ADC** z PWM. Przekieruj wynik pomiaru na rejestr `OCR1x` z odpowiednim skalowaniem. Manipulacja potencjometrem powinna bezpośrednio wpływać na zachowanie układu wykonawczego.
-- 3️⃣ Podłącz PWM do diody LED i zrealizuj efekt płynnie pulsującego światła _(breathing effect)_.
-- 4️⃣ Stwórz funkcję `PWM_Init` do inicjalizacji oraz `PWM_SetDuty`, która ustawi wypełnienie w procentach **%** `float` na wybranym kanale _(**A** lub **B**)_.
-- 5️⃣ Użyj skalibrowanego odczytu z potencjometru/joysticka _(wychylenie w procentach: **0%** środek, **-100%** lewo, **+100%** prawo)_ do sterowania dwoma kanałami PWM. W zakresie **±5%** obowiązuje martwa strefa _(oba kanały PWM wyłączone)_. Poza martwą strefą przepisz wartość wychylenia na właściwy kanał zależnie od znaku: ujemne `-` → kanał **A**, dodatnie `+` → kanał **B**. Dodaj opcje konfiguracji `#define INVERT_CHANNELS` do odwracania mapowania kanałów oraz `#define DEADZONE_PERCENT` do zmiany szerokości strefy martwej.
-- 6️⃣ Stwórz funkcję `PWM_SetFreq`, która ustawi częstotliwość **Hz** `float` sygnału przez modyfikację rejestru `ICR1`. Podczas zmiany **autoreload**:
-  - Licznik `TCNT1` może znaleźć się poza nową wartością **autoreload** - wyzeruj go: `TCNT1 = 0;`
-  - Rejestry porównania nie mogą być większe niż **autoreload**: `if(OCR1x > ICR1) OCR1x = ICR1;`
-- 7️⃣ Zmodyfikuj `PWM_SetFreq`, aby po zmianie częstotliwości zachować dotychczasową wartość wypełnienia _(nie wartość `OCR1x`, lecz procent **%**)_.
-- 8️⃣ Przenieś implementację PWM do osobnych plików `pwm.c` i `pwm.h`, tworząc bibliotekę.
-- 9️⃣ Stwórz program, który zagra gamę poprzez zmianę częstotliwości za pomocą `PWM_SetFreq`.
+### Zadania
+
+- 1️⃣ Uruchom powyższy kod i przetestuj echo w terminalu szeregowym _(np. PuTTY, minicom, screen)_. Sprawdź, czy wysłane znaki wracają poprawnie.
+- 2️⃣ Napisz program, który po odebraniu `'1'` zaświeca LED na `PB5`, po `'0'` gasi, a po innych znakach odsyła `"?\r\n"`.
+- 3️⃣ Napisz funkcję `uart_recv_timeout` zwracającą `int16_t`: odebrany bajt _(0–255)_ lub `-1` po upływie czasu. Użyj `_delay_ms(1)` w pętli z licznikiem prób.
+- 4️⃣ Zmodyfikuj program tak, żeby buforował odebrane bajty do momentu `'\n'`, a potem odesłał całą linię. Potrzebujesz tablicy `char buf[64]` i indeksu.
+- 5️⃣ Stwórz `uart_init_full(uint32_t baud, uint8_t parity, uint8_t stop_bits)` z konfigurowalnymi parametrami zamiast stałych `#define`. Przetestuj z terminalem w trybie **8E1** _(8 bitów, even parity, 1 stop)_.
+- 6️⃣ Zmierz oscyloskopem _(lub analizatorem logicznym)_ czas trwania bitu przy 9600 baud. Porównaj z wartością teoretyczną **104.17 µs**. Zbadaj błąd baudrate dla prędkości: 9600, 19200, 57600, 115200.
