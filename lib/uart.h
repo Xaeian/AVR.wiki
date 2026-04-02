@@ -1,4 +1,6 @@
 // uart.h
+// UART with interrupt-driven TX and ring buffer RX
+// Single-instance driver for ATmega328P UART0
 
 #ifndef UART_H_
 #define UART_H_
@@ -7,12 +9,16 @@
 #include <stdbool.h>
 
 #ifndef UART_RX_BUFFER_SIZE
-  // Receive ring buffer size in bytes (must be power of 2)
+  // Receive ring buffer size in bytes (must be power of 2, max 128)
   #define UART_RX_BUFFER_SIZE 64
 #endif
 
 #if(UART_RX_BUFFER_SIZE & (UART_RX_BUFFER_SIZE - 1))
   #error "UART_RX_BUFFER_SIZE must be power of 2"
+#endif
+
+#if(UART_RX_BUFFER_SIZE > 128)
+  #error "UART_RX_BUFFER_SIZE max 128 (uint8_t indices)"
 #endif
 
 //---------------------------------------------------------------------------------------------
@@ -30,18 +36,17 @@ typedef enum {
 
 /**
  * @brief UART with interrupt-driven TX and ring buffer RX.
- *   Single instance (ATmega328P has one USART).
- *   All TX paths share the same `_tx_busy` lock — blocking calls wait for ISR TX to finish.
+ *   Single instance (ATmega328P UART0).
  * @param[in] baud Baudrate
  * @param[in] parity Parity configuration
  * @param[in] stop_bits Stop bits configuration
  * Internal:
  * @param _rx_buf Ring buffer (size must be power of 2)
  * @param _rx_head Write index (ISR)
- * @param _rx_tail Read index (main)
+ * @param _rx_tail Read index (main), volatile for ISR visibility
  * @param _tx_data Current TX pointer
  * @param _tx_len Remaining TX bytes
- * @param _tx_busy TX in progress (shared by all TX paths)
+ * @param _tx_busy TX in progress (cleared after last byte leaves shift register)
  */
 typedef struct {
   uint32_t baud;
@@ -50,8 +55,8 @@ typedef struct {
   // internal
   volatile uint8_t _rx_buf[UART_RX_BUFFER_SIZE];
   volatile uint8_t _rx_head;
-  uint8_t _rx_tail;
-  const uint8_t *_tx_data;
+  volatile uint8_t _rx_tail;
+  const uint8_t *volatile _tx_data;
   volatile uint16_t _tx_len;
   volatile bool _tx_busy;
 } UART_t;
@@ -59,7 +64,7 @@ typedef struct {
 //----------------------------------------------------------------------------------------- API
 
 /**
- * @brief Initialize USART0.
+ * @brief Initialize UART0.
  * @param[in,out] uart Configured instance
  */
 void UART_Init(UART_t *uart);
@@ -72,20 +77,6 @@ void UART_Init(UART_t *uart);
  * @return `true` if started, `false` if busy
  */
 bool UART_Send(UART_t *uart, const uint8_t *data, uint16_t len);
-
-/**
- * @brief Send single byte. Waits for ISR TX to finish, then blocks on UDRE.
- * @param[in,out] uart Pointer to instance
- * @param[in] byte Byte to send
- */
-void UART_SendByte(UART_t *uart, uint8_t byte);
-
-/**
- * @brief Send string. Waits for ISR TX to finish, then sends blocking.
- * @param[in,out] uart Pointer to instance
- * @param[in] str Null-terminated string
- */
-void UART_Print(UART_t *uart, const char *str);
 
 /**
  * @brief Number of bytes available in RX buffer.
@@ -116,3 +107,28 @@ bool UART_IsFree(UART_t *uart);
 
 //---------------------------------------------------------------------------------------------
 #endif
+
+// #include <avr/io.h>
+// #include <avr/interrupt.h>
+// #include "uart.h"
+
+// UART_t uart = {
+//   .baud = 9600,
+//   .parity = UART_Parity_None,
+//   .stop_bits = UART_StopBits_1,
+// };
+
+// int main(void)
+// {
+//   UART_Init(&uart);
+//   sei();
+//   const char hello[] = "Hello UART!\r\n";
+//   UART_Send(&uart, (const uint8_t *)hello, sizeof(hello) - 1);
+//   while(1) {
+//     uint8_t byte;
+//     if(UART_ReadByte(&uart, &byte)) {
+//       // Echo
+//       UART_Send(&uart, &byte, 1);
+//     }
+//   }
+// }

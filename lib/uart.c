@@ -8,19 +8,6 @@
 
 static UART_t *self;
 
-//------------------------------------------------------------------------------------ Internal
-
-static inline void wait_tx(UART_t *uart)
-{
-  while(uart->_tx_busy);
-}
-
-static inline void send_blocking(uint8_t byte)
-{
-  while(!(UCSR0A & (1 << UDRE0)));
-  UDR0 = byte;
-}
-
 //----------------------------------------------------------------------------------------- API
 
 void UART_Init(UART_t *uart)
@@ -55,24 +42,19 @@ bool UART_Send(UART_t *uart, const uint8_t *data, uint16_t len)
   uart->_tx_data = data;
   uart->_tx_len = len;
   uart->_tx_busy = true;
+  // Clear TXC0 flag for reliable completion detection
+  UCSR0A |= (1 << TXC0);
   while(!(UCSR0A & (1 << UDRE0)));
   UDR0 = *uart->_tx_data++;
   uart->_tx_len--;
-  if(uart->_tx_len) UCSR0B |= (1 << UDRIE0);
-  else uart->_tx_busy = false;
+  if(uart->_tx_len) {
+    UCSR0B |= (1 << UDRIE0);
+  }
+  else {
+    // Single byte: enable TXC interrupt to detect shift register empty
+    UCSR0B |= (1 << TXCIE0);
+  }
   return true;
-}
-
-void UART_SendByte(UART_t *uart, uint8_t byte)
-{
-  wait_tx(uart);
-  send_blocking(byte);
-}
-
-void UART_Print(UART_t *uart, const char *str)
-{
-  wait_tx(uart);
-  while(*str) send_blocking(*str++);
 }
 
 uint8_t UART_Available(UART_t *uart)
@@ -117,15 +99,22 @@ ISR(USART_UDRE_vect)
 {
   if(!self || !self->_tx_len) {
     UCSR0B &= ~(1 << UDRIE0);
-    if(self) self->_tx_busy = false;
     return;
   }
   UDR0 = *self->_tx_data++;
   self->_tx_len--;
   if(!self->_tx_len) {
+    // Last byte loaded into UDR0, switch from UDRE to TXC
     UCSR0B &= ~(1 << UDRIE0);
-    self->_tx_busy = false;
+    UCSR0B |= (1 << TXCIE0);
   }
+}
+
+ISR(USART_TX_vect)
+{
+  // Last byte has fully left shift register
+  UCSR0B &= ~(1 << TXCIE0);
+  if(self) self->_tx_busy = false;
 }
 
 //---------------------------------------------------------------------------------------------
