@@ -1,4 +1,4 @@
-## UART Serial Communication
+**UART Serial Communication**
 
 UART _(Universal Asynchronous Receiver-Transmitter)_ to interfejs komunikacji szeregowej, w którym dane przesyłane są bit po bicie po jednym przewodzie w każdym kierunku: **TX** _(nadawanie)_ i **RX** _(odbiór)_. Komunikacja jest **full-duplex**: obie strony mogą nadawać i odbierać jednocześnie.
 
@@ -56,7 +56,7 @@ int main(void)
 }
 ```
 
-### Zadania
+**Zadania**
 
 - 0️⃣ Uruchom powyższy kod i przetestuj w terminalu **PuTTY**. Wyślij `'1'` i `'0'`: dioda LED powinna reagować, a znaki wracać jako echo.
 - 1️⃣ Dodaj obsługę znaku `'^'`, który **przełącza** _(toggle)_ stan diody na przeciwny.
