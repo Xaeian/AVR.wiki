@@ -1,4 +1,4 @@
-## UART
+## UART Serial Communication
 
 UART _(Universal Asynchronous Receiver-Transmitter)_ to interfejs komunikacji szeregowej, w którym dane przesyłane są bit po bicie po jednym przewodzie w każdym kierunku: **TX** _(nadawanie)_ i **RX** _(odbiór)_. Komunikacja jest **full-duplex**: obie strony mogą nadawać i odbierać jednocześnie.
 
